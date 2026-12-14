@@ -427,3 +427,25 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# Database connection settings
+dbsettings.json
+
+# Visual Studio
+.vs/
+[Bb]in/
+[Oo]bj/
+
+# Unity
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Bb]uild/
+[Bb]uilds/
+
+# Runtime data
+*.log
+
+
