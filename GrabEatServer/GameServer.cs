@@ -5,7 +5,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace BattleArenaServer
+namespace GrabEatServer
 {
     /// <summary>
     /// 배틀아레나 게임 서버

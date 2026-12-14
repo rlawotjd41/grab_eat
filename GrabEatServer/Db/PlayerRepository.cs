@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using MySqlConnector;
 
-namespace BattleArenaServer
+namespace GrabEatServer
 {
     /// <summary>
     /// players 테이블의 한 줄

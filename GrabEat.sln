@@ -1,9 +1,9 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.0.31903.59
+# Visual Studio Version 18
+VisualStudioVersion = 18.13.12412.241 insiders
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BattleArenaServer", "BattleArenaServer\BattleArenaServer.csproj", "{01985EC2-A527-4539-A858-BF3436D41FC6}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GrabEatServer", "GrabEatServer\GrabEatServer.csproj", "{01985EC2-A527-4539-A858-BF3436D41FC6}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SqlLab", "SqlLab\SqlLab.csproj", "{448742F5-4456-4232-AE41-073A2E7810FA}"
 EndProject
@@ -19,9 +19,6 @@ Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
-	EndGlobalSection
-	GlobalSection(SolutionProperties) = preSolution
-		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{01985EC2-A527-4539-A858-BF3436D41FC6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
@@ -48,5 +45,11 @@ Global
 		{2802BB3D-C08E-4EEA-84A2-3D84ECADFB22}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2802BB3D-C08E-4EEA-84A2-3D84ECADFB22}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2802BB3D-C08E-4EEA-84A2-3D84ECADFB22}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {F05AECE9-836B-49C5-8206-915C155EEC6E}
 	EndGlobalSection
 EndGlobal

@@ -5,7 +5,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace BattleArenaServer
+namespace GrabEatServer
 {
     /// <summary>
     /// 클라이언트가 보낸 조작 하나
