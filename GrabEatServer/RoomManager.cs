@@ -123,6 +123,12 @@ namespace GrabEatServer
 
                         leavingGame.RemovePlayer(userId);
 
+                        if (wasRunning)
+                        {
+                            GrabEatRedis.SaveGame(
+                                leavingGame.GetResult(true, "플레이어 퇴장"));
+                        }
+
                         if (wasRunning && leavingGame.IsRunning == false)
                         {
                             finishedGame = leavingGame.GetResult(
@@ -141,8 +147,16 @@ namespace GrabEatServer
                         rooms.Remove(currentRoomCode);
                         games.Remove(currentRoomCode);
 
+                        GrabEatRedis.DeleteRoom(currentRoomCode);
+
                         Console.WriteLine(
                             $"[방 삭제] {currentRoomCode}");
+                    }
+                    else
+                    {
+                        GrabEatRedis.SaveRoom(
+                            currentRoomCode,
+                            rooms[currentRoomCode].ToArray());
                     }
 
                     return new RoomResultPacket
@@ -206,8 +220,12 @@ namespace GrabEatServer
 
                         Console.WriteLine($"[게임 시작] {roomCode}");
 
-                        return newGame.GetResult(
+                        GameResultPacket result = newGame.GetResult(
                             true, "Grab_Eat 게임이 시작되었습니다.");
+
+                        GrabEatRedis.SaveGame(result);
+
+                        return result;
                     }
 
                     return new GameResultPacket
@@ -219,7 +237,15 @@ namespace GrabEatServer
 
                 if (games.TryGetValue(roomCode, out TurnGame? game))
                 {
-                    return game.Handle(userId, request);
+                    GameResultPacket result = game.Handle(userId, request);
+
+                    if (result.Success &&
+                        (request.Type == PacketType.GAME_INFO) == false)
+                    {
+                        GrabEatRedis.SaveGame(result);
+                    }
+
+                    return result;
                 }
 
                 return new GameResultPacket
@@ -252,6 +278,9 @@ namespace GrabEatServer
             string roomCode, string message)
         {
             List<RoomMember> members = rooms[roomCode];
+
+            // Redis 방 정보 저장
+            GrabEatRedis.SaveRoom(roomCode, members.ToArray());
 
             return new RoomResultPacket
             {

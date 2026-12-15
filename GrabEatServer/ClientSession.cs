@@ -345,6 +345,9 @@ namespace GrabEatServer
             Nickname = user.Nickname;
             IsLoggedIn = true;
 
+            // Redis 로그인 세션 저장
+            GrabEatRedis.SaveSession(UserId, PlayerId);
+
             Console.WriteLine(
                 $"[로그인 성공] {Nickname} (UserId: {UserId})");
 
@@ -460,6 +463,9 @@ namespace GrabEatServer
                     out GameResultPacket? finishedGame);
 
                 _ = SaveFinishedGameAsync(finishedGame);
+
+                // Redis 로그인 세션 삭제
+                GrabEatRedis.DeleteSession(UserId);
 
                 GameServer.Instance.ReleaseAccount(UserId, PlayerId);
                 IsLoggedIn = false;
