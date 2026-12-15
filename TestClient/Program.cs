@@ -112,28 +112,35 @@ namespace TestClient
         }
 
 
+
         private static async Task RoomMenuAsync(
             NetworkStream stream)
         {
             while (true)
             {
                 Console.WriteLine();
-                Console.WriteLine("===== Grab_Eat 대기실 =====");
+                Console.WriteLine("===== Grab_Eat =====");
                 Console.WriteLine("1. 방 생성");
                 Console.WriteLine("2. 방 입장");
                 Console.WriteLine("3. 방 정보 확인");
                 Console.WriteLine("4. 방 나가기");
+                Console.WriteLine("5. 게임 시작");
+                Console.WriteLine("6. 게임 상태 확인");
+                Console.WriteLine("7. 이동");
+                Console.WriteLine("8. 아이템 사용 및 공격");
+                Console.WriteLine("9. 턴 넘기기");
                 Console.WriteLine("0. 게임 종료");
                 Console.Write("선택: ");
 
                 string choice = Console.ReadLine() ?? "0";
 
+                int expectedType = 60;
+
                 if (choice == "1")
                 {
                     await SendPacketAsync(stream, new
                     {
-                        Type = 50,
-                        RoomCode = ""
+                        Type = 50
                     });
                 }
                 else if (choice == "2")
@@ -151,16 +158,73 @@ namespace TestClient
                 {
                     await SendPacketAsync(stream, new
                     {
-                        Type = 53,
-                        RoomCode = ""
+                        Type = 53
                     });
                 }
                 else if (choice == "4")
                 {
                     await SendPacketAsync(stream, new
                     {
-                        Type = 52,
-                        RoomCode = ""
+                        Type = 52
+                    });
+                }
+                else if (choice == "5")
+                {
+                    expectedType = 80;
+
+                    await SendPacketAsync(stream, new
+                    {
+                        Type = 70
+                    });
+                }
+                else if (choice == "6")
+                {
+                    expectedType = 80;
+
+                    await SendPacketAsync(stream, new
+                    {
+                        Type = 71
+                    });
+                }
+                else if (choice == "7")
+                {
+                    Console.Write("이동 방향 (W/A/S/D): ");
+                    string direction = Console.ReadLine() ?? "";
+
+                    expectedType = 80;
+
+                    await SendPacketAsync(stream, new
+                    {
+                        Type = 72,
+                        Direction = direction
+                    });
+                }
+                else if (choice == "8")
+                {
+                    Console.Write("공격할 유저 ID: ");
+
+                    if (int.TryParse(
+                        Console.ReadLine(), out int targetUserId) == false)
+                    {
+                        Console.WriteLine("잘못된 유저 ID입니다.");
+                        continue;
+                    }
+
+                    expectedType = 80;
+
+                    await SendPacketAsync(stream, new
+                    {
+                        Type = 73,
+                        TargetUserId = targetUserId
+                    });
+                }
+                else if (choice == "9")
+                {
+                    expectedType = 80;
+
+                    await SendPacketAsync(stream, new
+                    {
+                        Type = 74
                     });
                 }
                 else if (choice == "0")
@@ -173,9 +237,10 @@ namespace TestClient
                     continue;
                 }
 
-                await ReceiveResultAsync(stream, 60);
+                await ReceiveResultAsync(stream, expectedType);
             }
         }
+
 
 
 
@@ -276,9 +341,143 @@ namespace TestClient
                         }
                     }
 
+                    if (expectedType == 80)
+                    {
+                        PrintGameState(packet);
+                    }
+
                     return success;
                 }
             }
         }
+
+        private static void PrintGameState(JObject packet)
+        {
+            string gameId =
+                packet.Value<string>("GameId") ?? "";
+
+            if (string.IsNullOrEmpty(gameId))
+            {
+                return;
+            }
+
+            bool isRunning = packet.Value<bool>("IsRunning");
+
+            int turnNumber = packet.Value<int>("TurnNumber");
+            int currentUserId = packet.Value<int>("CurrentUserId");
+            int winnerUserId = packet.Value<int>("WinnerUserId");
+
+            JArray players =
+                packet["Players"] as JArray ?? new JArray();
+
+            JArray items =
+                packet["Items"] as JArray ?? new JArray();
+
+            string[,] map = new string[5, 5];
+
+            // 맵 초기화
+            for (int y = 0; y < 5; y = y + 1)
+            {
+                for (int x = 0; x < 5; x = x + 1)
+                {
+                    map[x, y] = ".";
+                }
+            }
+
+            // 아이템 위치 표시
+            foreach (JToken item in items)
+            {
+                int x = item.Value<int>("X");
+                int y = item.Value<int>("Y");
+
+                map[x, y] = "I";
+            }
+
+            // 플레이어 위치 표시
+            foreach (JToken player in players)
+            {
+                int health = player.Value<int>("Health");
+
+                if (health > 0)
+                {
+                    int x = player.Value<int>("X");
+                    int y = player.Value<int>("Y");
+                    int userId = player.Value<int>("UserId");
+
+                    map[x, y] = "P" + userId;
+                }
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("===== 게임 상태 =====");
+            Console.WriteLine($"현재 턴: {turnNumber}");
+
+            if (isRunning)
+            {
+                Console.WriteLine($"행동 가능 유저 ID: {currentUserId}");
+            }
+
+            // 맵 출력
+            Console.WriteLine();
+            Console.WriteLine("===== 게임 맵 =====");
+
+            for (int y = 4; y >= 0; y = y - 1)
+            {
+                for (int x = 0; x < 5; x = x + 1)
+                {
+                    Console.Write($"[{map[x, y],3}]");
+                }
+
+                Console.WriteLine();
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("P: 플레이어 / I: 아이템");
+
+            // 플레이어 정보 출력
+            Console.WriteLine();
+            Console.WriteLine("===== 플레이어 정보 =====");
+
+            foreach (JToken player in players)
+            {
+                int userId = player.Value<int>("UserId");
+
+                string nickname =
+                    player.Value<string>("Nickname") ?? "";
+
+                int health = player.Value<int>("Health");
+                int itemCount = player.Value<int>("ItemCount");
+                int score = player.Value<int>("Score");
+
+                Console.WriteLine($"유저 ID: {userId}");
+                Console.WriteLine($"닉네임: {nickname}");
+                Console.WriteLine($"체력: {health}/3");
+                Console.WriteLine($"아이템: {itemCount}/3");
+                Console.WriteLine($"점수: {score}");
+
+                if (health <= 0)
+                {
+                    Console.WriteLine("상태: 탈락");
+                }
+                else if (isRunning && userId == currentUserId)
+                {
+                    Console.WriteLine("상태: 현재 턴");
+                }
+                else
+                {
+                    Console.WriteLine("상태: 생존");
+                }
+
+                Console.WriteLine();
+            }
+
+            // 게임 종료 및 승리 표시
+            if (isRunning == false)
+            {
+                Console.WriteLine("===== 게임 종료 =====");
+                Console.WriteLine($"승리한 유저 ID: {winnerUserId}");
+            }
+        }
+
     }
 }

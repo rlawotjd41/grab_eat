@@ -35,30 +35,18 @@ namespace GrabEatServer
         //   클라이언트는 신호를 받아서 화면만 바꿉니다.
         public const int ROUND_START = 40;   // 판 시작 — 남은 시간
         public const int ROUND_END   = 41;   // 판 끝   — 최종 순위
+
+        // Grab_Eat 게임 진행
+        public const int START_GAME = 70;
+        public const int GAME_INFO = 71;
+        public const int GAME_MOVE = 72;
+        public const int GAME_ATTACK = 73;
+        public const int END_TURN = 74;
+        public const int GAME_RESULT = 80;
+
+
     }
 
-    /// <summary>
-    /// UDP 패킷 종류 (문자열 기반)
-    ///
-    /// ★ 오늘 MOVE 의 의미가 바뀝니다
-    ///
-    ///   5주차  MOVE|id|시퀀스|X|Y        "나 여기 있어"   (좌표)
-    ///   6주차  MOVE|id|시퀀스|DX|DY      "이쪽으로 갈래"  (방향)
-    ///
-    /// 좌표를 받으면 서버는 받아 적을 수밖에 없습니다.
-    /// 방향만 받으면 좌표는 서버가 계산합니다.
-    ///
-    /// ★ STATE 도 같이 바뀝니다
-    ///
-    ///   5주차  STATE|id,닉,x,y|...
-    ///   6주차  STATE|AckSeq|id,닉,x,y|...
-    ///                 ↑
-    ///          "네 입력 몇 번까지 썼다" 는 영수증
-    ///
-    /// 받는 사람마다 AckSeq 값이 다릅니다.
-    /// 이 번호가 있어야 클라이언트가 자기 예측을 맞춰볼 수 있습니다.
-    /// 없으면 예측은 그냥 추측이 됩니다.
-    /// </summary>
     public static class UdpPacket
     {
         public const string MOVE  = "MOVE";
@@ -127,6 +115,58 @@ namespace GrabEatServer
 
         public RoomMember[] Members { get; set; }
             = System.Array.Empty<RoomMember>();
+    }
+
+
+
+    // 게임 진행 요청
+    public class GameRequestPacket
+    {
+        public int Type { get; set; }
+        public string Direction { get; set; } = "";
+        public int TargetUserId { get; set; }
+    }
+
+    // 플레이어 게임 상태
+    public class GamePlayerState
+    {
+        public int UserId { get; set; }
+        public string Nickname { get; set; } = "";
+
+        public int X { get; set; }
+        public int Y { get; set; }
+
+        public int Health { get; set; } = 3;
+        public int ItemCount { get; set; }
+        public int Score { get; set; }
+    }
+
+    // 맵에 생성된 아이템
+    public class GameItemState
+    {
+        public int X { get; set; }
+        public int Y { get; set; }
+    }
+
+    // 게임 진행 결과
+    public class GameResultPacket
+    {
+        public int Type { get; set; } = PacketType.GAME_RESULT;
+        public bool Success { get; set; }
+        public string Message { get; set; } = "";
+
+        public string GameId { get; set; } = "";
+        public int TurnNumber { get; set; }
+        public int CurrentUserId { get; set; }
+
+        public bool IsRunning { get; set; }
+        public int WinnerUserId { get; set; }
+
+        public GamePlayerState[] Players { get; set; }
+            = System.Array.Empty<GamePlayerState>();
+
+        public GameItemState[] Items { get; set; }
+            = System.Array.Empty<GameItemState>();
     }
 
     public class ChatPacket

@@ -80,6 +80,36 @@ namespace GrabEatServer
             }
         }
 
+        private async Task HandleGameAsync(string json, int type)
+        {
+            if (IsLoggedIn == false)
+            {
+                await SendAsync(new GameResultPacket
+                {
+                    Success = false,
+                    Message = "로그인이 필요합니다."
+                });
+
+                return;
+            }
+
+            GameRequestPacket? request =
+                JsonConvert.DeserializeObject<GameRequestPacket>(json);
+
+            if (request == null)
+            {
+                return;
+            }
+
+            request.Type = type;
+
+            GameResultPacket result =
+                RoomManager.HandleGame(UserId, request);
+
+            await SendAsync(result);
+        }
+
+
         private async Task HandleRoomAsync(string json, int type)
         {
             if (IsLoggedIn == false)
@@ -174,15 +204,24 @@ namespace GrabEatServer
                     await HandleLoginAsync(json);
                     break;
 
-                default:
-                    Console.WriteLine($"[경고] 모르는 패킷 타입: {type}");
-                    break;
-
+              
                 case PacketType.CREATE_ROOM:
                 case PacketType.JOIN_ROOM:
                 case PacketType.LEAVE_ROOM:
                 case PacketType.ROOM_INFO:
                     await HandleRoomAsync(json, type);
+                    break;
+
+                case PacketType.START_GAME:
+                case PacketType.GAME_INFO:
+                case PacketType.GAME_MOVE:
+                case PacketType.GAME_ATTACK:
+                case PacketType.END_TURN:
+                    await HandleGameAsync(json, type);
+                    break;
+
+                default:
+                    Console.WriteLine($"[경고] 모르는 패킷 타입: {type}");
                     break;
 
             }

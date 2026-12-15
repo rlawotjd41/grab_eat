@@ -12,6 +12,9 @@ namespace GrabEatServer
         private static readonly Dictionary<string, List<RoomMember>>
             rooms = new Dictionary<string, List<RoomMember>>();
 
+        private static readonly Dictionary<string, TurnGame>
+    games = new Dictionary<string, TurnGame>();
+
         // 방 관리 요청 처리
         public static RoomResultPacket Handle(
             int packetType, int userId,
@@ -69,6 +72,15 @@ namespace GrabEatServer
                         return Failure("존재하지 않는 방입니다.");
                     }
 
+                    // 게임 진행 중 입장 방지
+                    if (games.TryGetValue(roomCode, out TurnGame? activeGame))
+                    {
+                        if (activeGame.IsRunning)
+                        {
+                            return Failure("이미 게임이 진행 중인 방입니다.");
+                        }
+                    }
+
                     if (rooms[roomCode].Count >= MaxPlayers)
                     {
                         return Failure("방의 인원이 가득 찼습니다.");
@@ -102,6 +114,11 @@ namespace GrabEatServer
                 // 방 나가기
                 if (packetType == PacketType.LEAVE_ROOM)
                 {
+                    if (games.TryGetValue(currentRoomCode, out TurnGame? leavingGame))
+                    {
+                        leavingGame.RemovePlayer(userId);
+                    }
+
                     rooms[currentRoomCode].RemoveAll(
                         member => member.UserId == userId);
 
@@ -111,6 +128,7 @@ namespace GrabEatServer
                     if (rooms[currentRoomCode].Count == 0)
                     {
                         rooms.Remove(currentRoomCode);
+                        games.Remove(currentRoomCode);
 
                         Console.WriteLine(
                             $"[방 삭제] {currentRoomCode}");
@@ -124,6 +142,80 @@ namespace GrabEatServer
                 }
 
                 return Failure("잘못된 방 관리 요청입니다.");
+            }
+        }
+
+
+        // 게임 진행 요청 처리
+        public static GameResultPacket HandleGame(
+            int userId, GameRequestPacket request)
+        {
+            lock (roomLock)
+            {
+                string roomCode = FindRoomCode(userId);
+
+                if (roomCode.Length == 0)
+                {
+                    return new GameResultPacket
+                    {
+                        Success = false,
+                        Message = "입장한 방이 없습니다."
+                    };
+                }
+
+                List<RoomMember> members = rooms[roomCode];
+
+                // 게임 시작 요청
+                if (request.Type == PacketType.START_GAME)
+                {
+                    if (members[0].UserId == userId)
+                    {
+                        if (members.Count < 2)
+                        {
+                            return new GameResultPacket
+                            {
+                                Success = false,
+                                Message = "최소 2명이 필요합니다."
+                            };
+                        }
+
+                        if (games.TryGetValue(
+                            roomCode, out TurnGame? existingGame))
+                        {
+                            if (existingGame.IsRunning)
+                            {
+                                return existingGame.GetResult(
+                                    false, "이미 게임이 진행 중입니다.");
+                            }
+                        }
+
+                        TurnGame newGame = new TurnGame(members);
+
+                        games[roomCode] = newGame;
+
+                        Console.WriteLine($"[게임 시작] {roomCode}");
+
+                        return newGame.GetResult(
+                            true, "Grab_Eat 게임이 시작되었습니다.");
+                    }
+
+                    return new GameResultPacket
+                    {
+                        Success = false,
+                        Message = "방장만 게임을 시작할 수 있습니다."
+                    };
+                }
+
+                if (games.TryGetValue(roomCode, out TurnGame? game))
+                {
+                    return game.Handle(userId, request);
+                }
+
+                return new GameResultPacket
+                {
+                    Success = false,
+                    Message = "아직 게임이 시작되지 않았습니다."
+                };
             }
         }
 
