@@ -448,4 +448,15 @@ dbsettings.json
 # Runtime data
 *.log
 
+# GrabEat Unity Project
+!/GrabEatClient/Assets/**/*.meta
+!/GrabEatClient/Packages/manifest.json
+!/GrabEatClient/Packages/packages-lock.json
+
+# Unity Generated Files
+/GrabEatClient/*.csproj
+/GrabEatClient/*.sln
+/GrabEatClient/*.slnx
+/GrabEatClient/.vsconfig
+
 
