@@ -80,6 +80,33 @@ namespace GrabEatServer
             }
         }
 
+        // 게임 종료 시 MySQL에 경기 결과 저장
+        private static async Task SaveFinishedGameAsync(
+            GameResultPacket? gameResult)
+        {
+            if (gameResult == null)
+            {
+                return;
+            }
+
+            if (gameResult.IsRunning ||
+                string.IsNullOrEmpty(gameResult.GameId) ||
+                gameResult.WinnerUserId <= 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await GameResultRepository.SaveAsync(gameResult);
+            }
+            catch (Exception exception)
+            {
+                Console.WriteLine(
+                    $"[MySQL] 경기 결과 저장 실패: {exception.Message}");
+            }
+        }
+
         private async Task HandleGameAsync(string json, int type)
         {
             if (IsLoggedIn == false)
@@ -104,7 +131,12 @@ namespace GrabEatServer
             request.Type = type;
 
             GameResultPacket result =
-                RoomManager.HandleGame(UserId, request);
+                   RoomManager.HandleGame(UserId, request);
+
+            if (result.Success && type == PacketType.GAME_ATTACK)
+            {
+                await SaveFinishedGameAsync(result);
+            }
 
             await SendAsync(result);
         }
@@ -134,8 +166,11 @@ namespace GrabEatServer
             RoomResultPacket result = RoomManager.Handle(
                 type,
                 UserId,
-                Nickname,
-                request.RoomCode ?? "");
+                Nickname, 
+                request.RoomCode ?? "",
+                out GameResultPacket? finishedGame);
+
+            await SaveFinishedGameAsync(finishedGame);
 
             await SendAsync(result);
         }
@@ -421,13 +456,14 @@ namespace GrabEatServer
                     PacketType.LEAVE_ROOM,
                     UserId,
                     Nickname,
-                    "");
+                    "",
+                    out GameResultPacket? finishedGame);
+
+                _ = SaveFinishedGameAsync(finishedGame);
 
                 GameServer.Instance.ReleaseAccount(UserId, PlayerId);
                 IsLoggedIn = false;
             }
-
-            
         }
     }
 }

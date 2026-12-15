@@ -17,9 +17,12 @@ namespace GrabEatServer
 
         // 방 관리 요청 처리
         public static RoomResultPacket Handle(
-            int packetType, int userId,
-            string nickname, string roomCode)
+      int packetType, int userId,
+      string nickname, string roomCode,
+      out GameResultPacket? finishedGame)
+
         {
+            finishedGame = null;
             lock (roomLock)
             {
                 string currentRoomCode = FindRoomCode(userId);
@@ -116,7 +119,15 @@ namespace GrabEatServer
                 {
                     if (games.TryGetValue(currentRoomCode, out TurnGame? leavingGame))
                     {
+                        bool wasRunning = leavingGame.IsRunning;
+
                         leavingGame.RemovePlayer(userId);
+
+                        if (wasRunning && leavingGame.IsRunning == false)
+                        {
+                            finishedGame = leavingGame.GetResult(
+                                true, "상대방의 퇴장으로 게임이 종료되었습니다.");
+                        }
                     }
 
                     rooms[currentRoomCode].RemoveAll(
