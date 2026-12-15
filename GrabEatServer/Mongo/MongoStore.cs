@@ -32,6 +32,10 @@ namespace GrabEatServer
 
         public static bool IsAvailable => _db != null;
 
+        // Grab_Eat 전용 데이터베이스
+        public static IMongoDatabase GrabEatDatabase =>
+            _db!.Client.GetDatabase("grab_eat");
+
         /// <summary>판 로그 컬렉션 (MySQL 의 테이블 자리)</summary>
         public static IMongoCollection<MatchLog> Logs => _db!.GetCollection<MatchLog>(LOGS_NAME);
 

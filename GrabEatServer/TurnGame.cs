@@ -186,6 +186,17 @@ namespace GrabEatServer
 
                     SpawnItem();
 
+                    // MongoDB 아이템 획득 기록
+                    GrabEatMongo.LogItem(
+                        GameId,
+                        turnNumber,
+                        player.UserId,
+                        "ACQUIRE",
+                        player.ItemCount,
+                        player.X,
+                        player.Y,
+                        0);
+
                     message = $"{player.Nickname}님이 아이템을 획득했습니다.";
                 }
             }
@@ -222,6 +233,17 @@ namespace GrabEatServer
                 0, target.Health - AttackDamage);
 
             attacker.Score = attacker.Score + AttackDamage;
+
+            // MongoDB 아이템 사용 기록
+            GrabEatMongo.LogItem(
+                GameId,
+                turnNumber,
+                attacker.UserId,
+                "USE",
+                attacker.ItemCount,
+                attacker.X,
+                attacker.Y,
+                target.UserId);
 
             string message =
                 $"{attacker.Nickname}님이 {target.Nickname}님을 공격했습니다.";

@@ -104,6 +104,10 @@ namespace GrabEatServer
             {
                 Console.WriteLine(
                     $"[MySQL] 경기 결과 저장 실패: {exception.Message}");
+
+                GrabEatMongo.LogError(
+                    "GameResultRepository",
+                    exception.GetType().Name);
             }
         }
 
@@ -348,6 +352,9 @@ namespace GrabEatServer
             // Redis 로그인 세션 저장
             GrabEatRedis.SaveSession(UserId, PlayerId);
 
+            // MongoDB 로그인 기록
+            GrabEatMongo.LogLogin("LOGIN", UserId, Nickname);
+
             Console.WriteLine(
                 $"[로그인 성공] {Nickname} (UserId: {UserId})");
 
@@ -466,6 +473,9 @@ namespace GrabEatServer
 
                 // Redis 로그인 세션 삭제
                 GrabEatRedis.DeleteSession(UserId);
+
+                // MongoDB 로그아웃 기록
+                GrabEatMongo.LogLogin("LOGOUT", UserId, Nickname);
 
                 GameServer.Instance.ReleaseAccount(UserId, PlayerId);
                 IsLoggedIn = false;

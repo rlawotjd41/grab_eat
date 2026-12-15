@@ -125,8 +125,15 @@ namespace GrabEatServer
 
                         if (wasRunning)
                         {
-                            GrabEatRedis.SaveGame(
-                                leavingGame.GetResult(true, "플레이어 퇴장"));
+                            GameResultPacket gameState =
+                                        leavingGame.GetResult(true, "플레이어 퇴장");
+
+                            GrabEatRedis.SaveGame(gameState);
+
+                            GrabEatMongo.LogGame(
+                                PacketType.LEAVE_ROOM,
+                                userId,
+                                gameState);
                         }
 
                         if (wasRunning && leavingGame.IsRunning == false)
@@ -225,6 +232,10 @@ namespace GrabEatServer
 
                         GrabEatRedis.SaveGame(result);
 
+                        // MongoDB 게임 시작 기록
+                        GrabEatMongo.LogGame(
+                            PacketType.START_GAME, userId, result);
+
                         return result;
                     }
 
@@ -243,6 +254,10 @@ namespace GrabEatServer
                         (request.Type == PacketType.GAME_INFO) == false)
                     {
                         GrabEatRedis.SaveGame(result);
+
+                        // MongoDB 게임 진행 기록
+                        GrabEatMongo.LogGame(
+                            request.Type, userId, result);
                     }
 
                     return result;
