@@ -20,7 +20,7 @@ namespace GrabEatServer
     ///
     ///  ★ Redis 가 없어도 서버는 뜹니다
     ///
-    ///    랭킹은 MySQL 에서 읽고(느리지만 정확), 판 저장도 그대로 됩니다.
+    ///    게임은 서버 메모리에서 진행하고 MySQL 경기 결과는 그대로 저장됩니다.
     ///    Redis 는 "빠른 사본" 일 뿐 원본은 MySQL 입니다.
     /// ═══════════════════════════════════════════════
     /// </summary>
@@ -34,12 +34,9 @@ namespace GrabEatServer
         /// <summary>명령을 보낼 때 쓰는 창구 (가볍습니다. 필요할 때마다 받아 써도 됩니다)</summary>
         public static IDatabase Db0 => _mux!.GetDatabase();
 
-        /// <summary>끊겼다가 다시 붙었을 때 (Redis 를 재시작한 경우 등)</summary>
-        public static event Action? Reconnected;
-
         public static async Task<bool> ConnectAsync()
         {
-            string config = GrabEatServer.Db.RedisConfig;
+            string config = Db.RedisConfig;
             if (config.Length == 0)
             {
                 Console.ForegroundColor = ConsoleColor.Yellow;
@@ -57,7 +54,7 @@ namespace GrabEatServer
                 //        설정 = "127.0.0.1:6379,connectTimeout=3000,abortConnect=false"
                 //   2. GetDatabase().PingAsync() 로 왕복 시간을 잰다
                 //   3. "[Redis] 연결 성공 — PING 0.3ms" 를 출력한다
-                //   4. _mux 에 저장한다   ← 이게 있어야 랭킹이 Redis 를 씁니다
+                //   4. _mux 에 저장한다   ← 이게 있어야 Grab_Eat 상태를 Redis 에 저장합니다
                 //
                 //   abortConnect=false : 처음에 못 붙어도 예외로 죽지 않고
                 //                        뒤에서 계속 다시 붙으려고 합니다.
@@ -69,8 +66,8 @@ namespace GrabEatServer
                 if (!mux.IsConnected)
                 {
                     Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine($"[Redis] 연결 실패 — {config} 에 Redis 가 켜져 있는지 확인하세요 (Windows : 서비스 Redis).");
-                    Console.WriteLine("        Redis 없이 시작합니다. 랭킹은 MySQL 에서 읽습니다.");
+                    Console.WriteLine($"[Redis] 연결 실패 — Redis가 켜져 있는지 확인하세요 (Windows : 서비스 Redis).");
+                    Console.WriteLine("        Redis 없이 시작합니다. 임시 상태 저장을 생략합니다.");
                     Console.ResetColor();
                     _mux = mux;    // 뒤에서 계속 다시 붙으려고 하므로 들고 있습니다
                     HookEvents(mux);
@@ -87,15 +84,11 @@ namespace GrabEatServer
                 HookEvents(mux);
                 return true;
             }
-            catch (NotImplementedException)
-            {
-                throw;
-            }
             catch (Exception ex)
             {
                 Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine($"[Redis] 연결 실패 — {ex.Message}");
-                Console.WriteLine("        Redis 없이 시작합니다. 랭킹은 MySQL 에서 읽습니다.");
+                Console.WriteLine("        Redis 없이 시작합니다. 임시 상태 저장을 생략합니다.");
                 Console.ResetColor();
                 return false;
             }
@@ -108,7 +101,7 @@ namespace GrabEatServer
             {
                 if (e.ConnectionType != ConnectionType.Interactive) return;
                 Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine($"[Redis] 연결 끊김 ({e.FailureType}) — 랭킹은 MySQL 로 대신합니다.");
+                Console.WriteLine($"[Redis] 연결 끊김 ({e.FailureType}) — 임시 상태 저장을 생략합니다.");
                 Console.ResetColor();
             };
 
@@ -118,7 +111,6 @@ namespace GrabEatServer
                 Console.ForegroundColor = ConsoleColor.Green;
                 Console.WriteLine("[Redis] 다시 연결됨");
                 Console.ResetColor();
-                Reconnected?.Invoke();
             };
         }
     }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace GrabEatServer
@@ -13,14 +13,13 @@ namespace GrabEatServer
             rooms = new Dictionary<string, List<RoomMember>>();
 
         private static readonly Dictionary<string, TurnGame>
-    games = new Dictionary<string, TurnGame>();
+            games = new Dictionary<string, TurnGame>();
 
         // 방 관리 요청 처리
         public static RoomResultPacket Handle(
-      int packetType, int userId,
-      string nickname, string roomCode,
-      out GameResultPacket? finishedGame)
-
+            int packetType, int userId,
+            string nickname, string roomCode,
+            out GameResultPacket? finishedGame)
         {
             finishedGame = null;
             lock (roomLock)

@@ -12,32 +12,6 @@ namespace GrabEatServer
         public int UserId { get; private set; }
         public bool IsLoggedIn { get; private set; }
 
-        public int X { get; set; }
-        public int Y { get; set; }
-
-        
-        public System.Net.EndPoint? UdpEndPoint { get; set; }
-
-        
-        public int LastSeq { get; set; }
-
-        
-        public int AckSeq { get; set; }
-
-    
-        public long NextStepTick { get; set; }
-
-        public int Score { get; set; }
-
-        
-        public int DbPlayerId { get; set; }
-        public int BestScore { get; set; }
-
-        public int Coins { get; set; }
-        public int Gems  { get; set; }
-
-        public const int MAX_NICKNAME = 20;
-
         private readonly Socket _socket;
         private bool _isConnected = true;
 
@@ -266,17 +240,7 @@ namespace GrabEatServer
             }
         }
 
-        /// <summary>
-        /// 로그인 처리
-        ///
-        /// ── 8주차 : DB 에서 플레이어를 찾거나 만듭니다 ──
-        ///
-        ///   여기서는 await 로 DB 를 기다려도 됩니다.
-        ///   이 함수는 "이 사람 전용" 수신 루프에서 돌기 때문에
-        ///   기다리는 동안 멈추는 건 이 사람의 로그인뿐입니다.
-        ///   게임 루프(GameLoop)는 계속 돕니다.
-        /// </summary>
-
+        // 로그인 및 중복 접속 확인
         private async Task HandleLoginAsync(string json)
         {
             LoginPacket? login =
@@ -368,64 +332,7 @@ namespace GrabEatServer
             });
         }
 
-        // ═══════════════════════════════════════
-        // 전송
-        // ═══════════════════════════════════════
-        /// <summary>
-        /// [9주차] 인사말 뒤에 붙일 전체 순위 — " · 전체 2위"
-        ///
-        /// Redis 가 없거나, 랭킹에 없거나(판을 안 해 봄), 실패하면 빈 문자열.
-        /// ★ 순위 하나 못 읽었다고 로그인이 실패하면 안 됩니다.
-        /// </summary>
-        private static async Task<string> RankTextAsync(string nickname)
-        {
-            if (!RedisCache.IsAvailable) return "";
-
-            try
-            {
-                // ═══════════════════════════════════════
-                // [9주차 TODO 7 · 완성] 로그인 인사에 전체 순위
-                //
-                //   int? rank = await RankingCache.RankOfAsync(nickname);
-                //   rank 가 있으면 " · 전체 N위", 없으면 ""
-                // ═══════════════════════════════════════
-                int? rank = await RankingCache.RankOfAsync(nickname);
-                return rank == null ? "" : $" · 전체 {rank}위";
-            }
-            catch (Exception)
-            {
-                return "";
-            }
-        }
-
-
-        private static async Task<string> LastMatchTextAsync(string nickname)
-        {
-            if (!MongoStore.IsAvailable) return "";
-
-            try
-            {
-                // ═══════════════════════════════════════
-                // TODO 6 : 로그인 인사에 지난 판 기록
-                //
-                //   1. var recent = await MatchLogRepository.RecentByNicknameAsync(nickname, 1);   ← TODO 3
-                //   2. 없으면 ""
-                //   3. 있으면 그 판의 players 중 내 것을 찾아서
-                //        LogPlayer me = recent[0].Players.Find(p => p.Nickname == nickname)!;
-                //        return $" · 지난 판 {me.Ranking}위 ({me.Score}점 · 보석 {me.Gems}개)";
-                // ═══════════════════════════════════════
-                var recent = await MatchLogRepository.RecentByNicknameAsync(nickname, 1);
-                if (recent.Count == 0) return "";
-
-                LogPlayer? me = recent[0].Players.Find(p => p.Nickname == nickname);
-                return me == null ? "" : $" · 지난 판 {me.Ranking}위 ({me.Score}점 · 보석 {me.Gems}개)";
-            }
-            catch (Exception)
-            {
-                return "";
-            }
-        }
-
+        // 패킷 전송
         public async Task SendAsync(object packet)
         {
             if (!_isConnected) return;

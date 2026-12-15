@@ -16,8 +16,8 @@ namespace GrabEatServer
     /// │ 길이 (4바이트) │  JSON 데이터          │
     /// └──────────────┴─────────────────────┘
     ///
-    /// 예) {"Type":1,"Nickname":"홍길동"}  (30바이트)
-    ///     → [30][{"Type":1,"Nickname":"홍길동"}]
+    /// 예) {"Type":1,"LoginId":"test01"}  (30바이트)
+    ///     → [30][{"Type":1,"LoginId":"test01"}]
     /// </summary>
     public static class PacketHelper
     {
@@ -47,7 +47,20 @@ namespace GrabEatServer
             Array.Copy(body, 0, packet, header.Length, body.Length);
 
             // 4. 전송
-            await socket.SendAsync(packet, SocketFlags.None);
+            int sent = 0;
+            while (sent < packet.Length)
+            {
+                int count = await socket.SendAsync(
+                    new ArraySegment<byte>(packet, sent, packet.Length - sent),
+                    SocketFlags.None);
+
+                if (count == 0)
+                {
+                    throw new System.IO.IOException("패킷 전송 중 연결이 종료되었습니다.");
+                }
+
+                sent = sent + count;
+            }
         }
 
         // ═══════════════════════════════════════
@@ -102,7 +115,7 @@ namespace GrabEatServer
                 // 0이 오면 상대가 연결을 끊은 것
                 if (n == 0) return null;
 
-                received += n;
+                received = received + n;
             }
 
             return buffer;
