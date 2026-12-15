@@ -123,14 +123,15 @@ namespace GrabEatServer
             //
             //   받는 쪽과 판정하는 쪽을 떼어놓는 것이
             //   오늘 배우는 구조입니다.
-            var udpServer = new UdpServer();
-            _ = udpServer.StartAsync();
 
-            _gameLoop = new GameLoop(udpServer, _saveQueue);
-            _ = _gameLoop.RunAsync();
+            // 기존 배틀아레나 게임 루프 임시 비활성화
+            // var udpServer = new UdpServer();
+            // _ = udpServer.StartAsync();
 
-            _ = StatsLoopAsync();
-            _ = ConsoleCommandLoopAsync();
+            // _gameLoop = new GameLoop(udpServer, _saveQueue);
+            // _ = _gameLoop.RunAsync();
+
+            // _ = StatsLoopAsync();
 
             // ── 4단계 : 접속 받기 (Accept) 무한 반복 ──
             while (true)

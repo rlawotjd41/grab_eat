@@ -80,6 +80,35 @@ namespace GrabEatServer
             }
         }
 
+        private async Task HandleRoomAsync(string json, int type)
+        {
+            if (IsLoggedIn == false)
+            {
+                await SendAsync(new RoomResultPacket
+                {
+                    Success = false,
+                    Message = "로그인이 필요합니다."
+                });
+
+                return;
+            }
+
+            RoomRequestPacket? request =
+                JsonConvert.DeserializeObject<RoomRequestPacket>(json);
+
+            if (request == null)
+            {
+                return;
+            }
+
+            RoomResultPacket result = RoomManager.Handle(
+                type,
+                UserId,
+                Nickname,
+                request.RoomCode ?? "");
+
+            await SendAsync(result);
+        }
 
         private async Task HandleRegisterAsync(string json)
         {
@@ -148,6 +177,14 @@ namespace GrabEatServer
                 default:
                     Console.WriteLine($"[경고] 모르는 패킷 타입: {type}");
                     break;
+
+                case PacketType.CREATE_ROOM:
+                case PacketType.JOIN_ROOM:
+                case PacketType.LEAVE_ROOM:
+                case PacketType.ROOM_INFO:
+                    await HandleRoomAsync(json, type);
+                    break;
+
             }
         }
 
@@ -341,16 +378,17 @@ namespace GrabEatServer
 
             if (IsLoggedIn == true)
             {
+                RoomManager.Handle(
+                    PacketType.LEAVE_ROOM,
+                    UserId,
+                    Nickname,
+                    "");
+
                 GameServer.Instance.ReleaseAccount(UserId, PlayerId);
                 IsLoggedIn = false;
             }
 
-            // 다른 사람들에게 퇴장 알림
-            GameServer.Instance.Broadcast(new NoticePacket
-            {
-                Type    = PacketType.PLAYER_OUT,
-                Message = $"{Nickname}님이 나갔습니다."
-            });
+            
         }
     }
 }

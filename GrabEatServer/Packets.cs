@@ -12,6 +12,13 @@ namespace GrabEatServer
         public const int REGISTER_RESULT = 13;
         public const int LOGIN_RESULT = 14;
 
+        // 방 관리
+        public const int CREATE_ROOM = 50;
+        public const int JOIN_ROOM = 51;
+        public const int LEAVE_ROOM = 52;
+        public const int ROOM_INFO = 53;
+        public const int ROOM_RESULT = 60;
+
         // 서버 → 클라이언트
         public const int WELCOME    = 11;
         public const int CHAT_ECHO  = 12;
@@ -93,6 +100,33 @@ namespace GrabEatServer
         public int UserId { get; set; }
         public string Nickname { get; set; } = "";
         public string Message { get; set; } = "";
+    }
+
+    // 방 관리 요청
+    public class RoomRequestPacket
+    {
+        public int Type { get; set; }
+        public string RoomCode { get; set; } = "";
+    }
+
+    // 방 참여자 정보
+    public class RoomMember
+    {
+        public int UserId { get; set; }
+        public string Nickname { get; set; } = "";
+    }
+
+    // 방 관리 결과
+    public class RoomResultPacket
+    {
+        public int Type { get; set; } = PacketType.ROOM_RESULT;
+        public bool Success { get; set; }
+        public string RoomCode { get; set; } = "";
+        public string Message { get; set; } = "";
+        public int HostUserId { get; set; }
+
+        public RoomMember[] Members { get; set; }
+            = System.Array.Empty<RoomMember>();
     }
 
     public class ChatPacket

@@ -42,7 +42,10 @@ namespace TestClient
                     }
                     else if (choice == "2")
                     {
-                        await LoginAsync(stream);
+                        if (await LoginAsync(stream))
+                        {
+                            break;
+                        }
                     }
                     else if (choice == "0")
                     {
@@ -82,8 +85,8 @@ namespace TestClient
         }
 
         // 로그인 요청
-        private static async Task LoginAsync(
-            NetworkStream stream)
+        private static async Task<bool> LoginAsync(
+     NetworkStream stream)
         {
             Console.Write("아이디: ");
             string loginId = Console.ReadLine() ?? "";
@@ -102,14 +105,79 @@ namespace TestClient
 
             if (success)
             {
-                Console.WriteLine("로그인 상태를 유지합니다.");
-                Console.WriteLine("종료하려면 Enter를 누르세요.");
+                await RoomMenuAsync(stream);
+            }
 
-                Console.ReadLine();
-                stream.Close();
-                Environment.Exit(0);
+            return success;
+        }
+
+
+        private static async Task RoomMenuAsync(
+            NetworkStream stream)
+        {
+            while (true)
+            {
+                Console.WriteLine();
+                Console.WriteLine("===== Grab_Eat 대기실 =====");
+                Console.WriteLine("1. 방 생성");
+                Console.WriteLine("2. 방 입장");
+                Console.WriteLine("3. 방 정보 확인");
+                Console.WriteLine("4. 방 나가기");
+                Console.WriteLine("0. 게임 종료");
+                Console.Write("선택: ");
+
+                string choice = Console.ReadLine() ?? "0";
+
+                if (choice == "1")
+                {
+                    await SendPacketAsync(stream, new
+                    {
+                        Type = 50,
+                        RoomCode = ""
+                    });
+                }
+                else if (choice == "2")
+                {
+                    Console.Write("방 코드: ");
+                    string roomCode = Console.ReadLine() ?? "";
+
+                    await SendPacketAsync(stream, new
+                    {
+                        Type = 51,
+                        RoomCode = roomCode
+                    });
+                }
+                else if (choice == "3")
+                {
+                    await SendPacketAsync(stream, new
+                    {
+                        Type = 53,
+                        RoomCode = ""
+                    });
+                }
+                else if (choice == "4")
+                {
+                    await SendPacketAsync(stream, new
+                    {
+                        Type = 52,
+                        RoomCode = ""
+                    });
+                }
+                else if (choice == "0")
+                {
+                    return;
+                }
+                else
+                {
+                    Console.WriteLine("잘못된 입력입니다.");
+                    continue;
+                }
+
+                await ReceiveResultAsync(stream, 60);
             }
         }
+
+
 
         // 패킷 전송
         private static async Task SendPacketAsync(
@@ -170,6 +238,42 @@ namespace TestClient
 
                         Console.WriteLine(
                             $"닉네임: {packet.Value<string>("Nickname")}");
+                    }
+
+                    if (success && expectedType == 60)
+                    {
+                        string roomCode =
+                            packet.Value<string>("RoomCode") ?? "";
+
+                        if (string.IsNullOrEmpty(roomCode) == false)
+                        {
+                            Console.WriteLine($"방 코드: {roomCode}");
+
+                            int hostUserId = packet.Value<int>("HostUserId");
+
+                            if (packet["Members"] is JArray members)
+                            {
+                                Console.WriteLine($"현재 인원: {members.Count}/4");
+                                Console.WriteLine("===== 참여자 목록 =====");
+
+                                foreach (JToken member in members)
+                                {
+                                    int userId = member.Value<int>("UserId");
+
+                                    string nickname =
+                                        member.Value<string>("Nickname") ?? "";
+
+                                    if (userId == hostUserId)
+                                    {
+                                        Console.WriteLine($"{nickname} (방장)");
+                                    }
+                                    else
+                                    {
+                                        Console.WriteLine(nickname);
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     return success;
