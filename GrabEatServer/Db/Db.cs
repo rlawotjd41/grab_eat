@@ -95,6 +95,30 @@ namespace GrabEatServer
             return conn;
         }
 
+        // Grab_Eat 데이터베이스 연결
+        public static async Task<MySqlConnection> OpenGrabEatAsync()
+        {
+            var connectionSettings =
+                new MySqlConnectionStringBuilder(ConnectionString);
+
+            connectionSettings.Database = "grab_eat";
+
+            var connection =
+                new MySqlConnection(connectionSettings.ConnectionString);
+
+            try
+            {
+                await connection.OpenAsync();
+                return connection;
+            }
+            catch
+            {
+                await connection.DisposeAsync();
+                throw;
+            }
+        }
+
+
         /// <summary>
         /// 서버 시작 때 DB 가 살아 있는지 확인
         ///

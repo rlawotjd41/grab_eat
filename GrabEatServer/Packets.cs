@@ -5,7 +5,12 @@ namespace GrabEatServer
     {
         // 클라이언트 → 서버
         public const int LOGIN = 1;
-        public const int CHAT  = 2;
+        public const int CHAT = 2;
+        public const int REGISTER = 3;
+
+        // 회원가입 및 로그인 결과
+        public const int REGISTER_RESULT = 13;
+        public const int LOGIN_RESULT = 14;
 
         // 서버 → 클라이언트
         public const int WELCOME    = 11;
@@ -56,8 +61,38 @@ namespace GrabEatServer
 
     public class LoginPacket
     {
-        public int    Type     { get; set; } = PacketType.LOGIN;
+        public int Type { get; set; } = PacketType.LOGIN;
+        public string LoginId { get; set; } = "";
+        public string Password { get; set; } = "";
         public string Nickname { get; set; } = "";
+    }
+
+    // 회원가입 요청
+    public class RegisterPacket
+    {
+        public int Type { get; set; } = PacketType.REGISTER;
+        public string LoginId { get; set; } = "";
+        public string Password { get; set; } = "";
+        public string Nickname { get; set; } = "";
+    }
+
+    // 회원가입 결과
+    public class RegisterResultPacket
+    {
+        public int Type { get; set; } = PacketType.REGISTER_RESULT;
+        public bool Success { get; set; }
+        public string Message { get; set; } = "";
+    }
+
+    // 로그인 결과
+    public class LoginResultPacket
+    {
+        public int Type { get; set; } = PacketType.LOGIN_RESULT;
+        public bool Success { get; set; }
+        public int PlayerId { get; set; }
+        public int UserId { get; set; }
+        public string Nickname { get; set; } = "";
+        public string Message { get; set; } = "";
     }
 
     public class ChatPacket
